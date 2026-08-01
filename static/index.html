@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Federated Learning CAV GPS Spoofing Detection Dashboard</title>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header>
+            <div class="logo-area">
+                <div class="pulse-indicator status-disconnected" id="status-indicator"></div>
+                <h1>Privacy-Preserving Federated Learning for CAV Security</h1>
+            </div>
+            <div class="subtitle">Real-time Intrusion Detection against AI-Enabled GPS Spoofing Attacks</div>
+        </header>
+
+        <!-- Main Workspace -->
+        <div class="workspace-grid">
+            
+            <!-- Sidebar: Controls & Configuration -->
+            <aside class="sidebar-card">
+                <h2>Configuration Panel</h2>
+                <form id="config-form">
+                    
+                    <div class="input-group">
+                        <label for="num_clients">Number of CAVs (K)</label>
+                        <input type="range" id="num_clients" min="2" max="20" value="10" step="1">
+                        <span class="range-value" id="num_clients_val">10</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="partition_mode">Data Partitioning Mode</label>
+                        <select id="partition_mode">
+                            <option value="iid">IID (Uniform Distribution)</option>
+                            <option value="non_iid" selected>Non-IID (Skews & Unbalanced)</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="attacker_ratio">Attacker Ratio (Model Poisoning)</label>
+                        <input type="range" id="attacker_ratio" min="0" max="0.5" value="0.3" step="0.1">
+                        <span class="range-value" id="attacker_ratio_val">30%</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="attack_type">Attack Strategy</label>
+                        <select id="attack_type">
+                            <option value="noise">Random Parameter Noise</option>
+                            <option value="sign_flip" selected>Gradient/Sign Flip</option>
+                            <option value="label_flip">Label Flipping SGD</option>
+                        </select>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <div class="input-group">
+                        <label for="learning_rate">Learning Rate (η)</label>
+                        <input type="range" id="learning_rate" min="0.05" max="1.0" value="0.2" step="0.05">
+                        <span class="range-value" id="learning_rate_val">0.2</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="local_epochs">Local Epochs (E)</label>
+                        <input type="range" id="local_epochs" min="1" max="10" value="1" step="1">
+                        <span class="range-value" id="local_epochs_val">1</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="num_rounds">Total Communication Rounds (T)</label>
+                        <input type="range" id="num_rounds" min="10" max="100" value="40" step="5">
+                        <span class="range-value" id="num_rounds_val">40</span>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-primary" id="btn-initialize">Initialize Environment</button>
+                    </div>
+                </form>
+
+                <div class="divider"></div>
+
+                <!-- Simulation Controls -->
+                <h2>Simulation Controls</h2>
+                <div class="control-actions">
+                    <button class="btn btn-control" id="btn-step" disabled>Step Round</button>
+                    <button class="btn btn-control btn-success" id="btn-run" disabled>Run Auto</button>
+                    <button class="btn btn-control btn-warning" id="btn-pause" disabled>Pause</button>
+                    <button class="btn btn-control btn-danger" id="btn-reset" disabled>Reset</button>
+                </div>
+            </aside>
+
+            <!-- Main Content Area -->
+            <main class="main-content">
+                
+                <!-- Metrics Bar -->
+                <section class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-title">Global Accuracy</div>
+                        <div class="metric-value" id="metric-accuracy">0.00%</div>
+                        <div class="metric-sub">Rounds: <span id="round-indicator">0</span></div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-title">Spoofing Precision</div>
+                        <div class="metric-value" id="metric-precision">0.00%</div>
+                        <div class="metric-sub">Class 1 accuracy</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-title">Spoofing Recall</div>
+                        <div class="metric-value" id="metric-recall">0.00%</div>
+                        <div class="metric-sub">Detection sensitivity</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-title">F1-Score</div>
+                        <div class="metric-value" id="metric-f1">0.00%</div>
+                        <div class="metric-sub">Harmonic mean</div>
+                    </div>
+                </section>
+
+                <!-- Visualization Area -->
+                <section class="charts-row">
+                    <!-- Accuracy / Loss Chart -->
+                    <div class="chart-card">
+                        <h3>Convergence Curve (Communication Rounds)</h3>
+                        <div class="chart-container">
+                            <canvas id="convergenceChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Confusion Matrix Card -->
+                    <div class="matrix-card">
+                        <h3>Confusion Matrix</h3>
+                        <div class="matrix-grid">
+                            <div class="matrix-cell label-top">Actual Normal (0)</div>
+                            <div class="matrix-cell label-top">Actual Spoofed (1)</div>
+                            
+                            <div class="matrix-cell cell-data tn">
+                                <div class="cell-num" id="cm-tn">0</div>
+                                <div class="cell-label">True Negative</div>
+                            </div>
+                            <div class="matrix-cell cell-data fp">
+                                <div class="cell-num" id="cm-fp">0</div>
+                                <div class="cell-label">False Positive</div>
+                            </div>
+                            
+                            <div class="matrix-cell cell-data fn">
+                                <div class="cell-num" id="cm-fn">0</div>
+                                <div class="cell-label">False Negative</div>
+                            </div>
+                            <div class="matrix-cell cell-data tp">
+                                <div class="cell-num" id="cm-tp">0</div>
+                                <div class="cell-label">True Positive</div>
+                            </div>
+                        </div>
+                        <div class="matrix-details">
+                            <div>False Alarm Rate: <span id="rate-far">0.00%</span></div>
+                            <div>Detection Rate (TPR): <span id="rate-tpr">0.00%</span></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Clients Grid (Vehicles monitor) -->
+                <section class="vehicles-monitor">
+                    <h3>CAV Fleet Node Monitor</h3>
+                    <div class="vehicles-grid" id="vehicles-grid">
+                        <!-- Clients will be dynamically rendered here -->
+                        <div class="no-data-msg">Initialize environment to monitor fleet status.</div>
+                    </div>
+                </section>
+                
+            </main>
+        </div>
+    </div>
+    <script src="/static/main.js"></script>
+</body>
+</html>
